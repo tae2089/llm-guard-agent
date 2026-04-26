@@ -1,0 +1,36 @@
+# Workthrough Log
+
+## 2026-04-26
+- Project initialization started based on `llm-guard-agent-harness.md` plan.
+- Created `task.md`, `implementation.md`, `workthrough.md`.
+- Completed Stage 1: Harness Setup (Agents, Skills, Orchestrator, GEMINI.md).
+- Completed Stage 2: Project Initialization (Directory structure, Go module).
+- Ready to start Stage 3: Implementation via `sec-infra-orchestrator`.
+- Stage 1 (Design) Completed: `@sec-architect` established system-wide tracing & audit design.
+- Stage 2 (Implement) Completed: eBPF, Envoy, OTel components implemented and connected.
+- Stage 3 (QA) Completed: `@qa-inspector` verified the end-to-end security chain (PASS).
+- Security Hardening Completed: Added `openat` sensitive file auditing and `fork` Trace ID inheritance.
+- Dynamic Policy CRD Completed: Implemented `LlmGuardPolicy` CRD, K8s Watcher, and Envoy RTDS integration for zero-downtime policy updates. Fixed missing volume mounts in `agent.yaml` during QA.
+- Simulated and verified sub-process execution logging (`ls`) and `.env` access alerting.
+- Resolved all issues listed in `@plan.md` focusing on build portability, memory safety, resource leakages, bug fixes, code quality improvements, and test coverage (P0-P2 priorities).
+- Project successfully initialized with a robust, context-aware security harness.
+- Final artifacts stored in `pkg/`, `manifests/`, and `_workspace/`.
+- Started eBPF module implementation.
+- Detailed eBPF design added to `implementation.md`.
+- First test case `TestUpdateTraceMap` created in `pkg/ebpf/monitor_test.go`.
+- Executed `go test` for eBPF Map logic (Green).
+- eBPF C code (`tracer.c`) implemented with `sys_enter_execve` and `sys_enter_connect` hooks.
+- Go loader (`monitor.go`) updated with proper struct mapping and `go:generate` directives.
+- Started OTel SDK and Context Bridge implementation.
+- Detailed OTel design added to `implementation.md`.
+- `TestContextBridge` created in `pkg/otel/bridge_test.go` for TDD.
+- Executed `go test` for OTel Context Bridge (Green). Verified Trace ID propagation to eBPF Map (mock).
+- OTel SDK initialization (`otel.go`) and RoundTripper-based instrumentation (`bridge.go`) finalized.
+- Envoy Egress Proxy configurations for both Production and E2E environments completed.
+- Verified whitelist logic (OpenAI, Anthropic) and Trace ID extraction in Envoy logs.
+- Ready to proceed to integrated QA and E2E testing Stage.
+- **[@ebpf-coder]** Implemented eBPF kernel monitoring module:
+    - Created `pkg/ebpf/tracer.c` with `sys_enter_execve` and `sys_enter_connect` tracepoints.
+    - Implemented `tid_trace_map` (Hash Map) and `events` (Ring Buffer).
+    - Created `pkg/ebpf/monitor.go` for BPF loading, map management, and event handling.
+    - Added `github.com/cilium/ebpf` dependency to `go.mod`.

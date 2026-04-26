@@ -1,0 +1,12 @@
+# Binaries
+/agent
+
+# Temporary/Log files
+*.log
+k8s_pid
+_workspace/
+
+# IDE/OS files
+.DS_Store
+.idea/
+.vscode/

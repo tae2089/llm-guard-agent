@@ -1,0 +1,38 @@
+FROM golang:alpine as builder
+
+# Install eBPF and Kernel build dependencies
+RUN apk add --no-cache clang llvm make elfutils-dev build-base pkgconfig bpftool zlib-dev curl linux-headers git
+
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+
+# Vendor libbpf headers to ensure reliable compilation across all environments
+ARG LIBBPF_VERSION=v1.5.0
+RUN mkdir -p pkg/ebpf/headers/bpf && \
+    curl -sL https://raw.githubusercontent.com/libbpf/libbpf/${LIBBPF_VERSION}/src/bpf_helpers.h > pkg/ebpf/headers/bpf/bpf_helpers.h && \
+    curl -sL https://raw.githubusercontent.com/libbpf/libbpf/${LIBBPF_VERSION}/src/bpf_helper_defs.h > pkg/ebpf/headers/bpf/bpf_helper_defs.h && \
+    curl -sL https://raw.githubusercontent.com/libbpf/libbpf/${LIBBPF_VERSION}/src/bpf_tracing.h > pkg/ebpf/headers/bpf/bpf_tracing.h && \
+    curl -sL https://raw.githubusercontent.com/libbpf/libbpf/${LIBBPF_VERSION}/src/bpf_core_read.h > pkg/ebpf/headers/bpf/bpf_core_read.h
+
+# Generate eBPF Go bindings
+RUN cd pkg/ebpf && \
+    BPF2GO_CC=clang go tool bpf2go -type event -go-package ebpf bpf tracer.c -- -I. -I./headers -I./headers/bpf
+
+# Compile Statically Linked Binary
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o agent cmd/agent/main.go
+
+# --------------------------------------------------------
+# 🛡️ HARDENED RUNTIME IMAGE
+# Using 'scratch' ensures absolutely no shells, utilities, or OS packages 
+# exist in the container, rendering attacker pivot/RCE attempts useless.
+# --------------------------------------------------------
+FROM scratch
+
+# We only copy the statically compiled Go binary directly to the root.
+COPY --from=builder /app/agent /agent
+
+ENTRYPOINT ["/agent"]
+
+

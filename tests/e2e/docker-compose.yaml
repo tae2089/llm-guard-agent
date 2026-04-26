@@ -1,0 +1,37 @@
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector:0.127.0
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./otel-config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4317:4317" # gRPC
+
+  envoy:
+    image: envoyproxy/envoy:v1.37.2
+    volumes:
+      - ./envoy-e2e.yaml:/etc/envoy/envoy.yaml
+    ports:
+      - "10000:10000"
+    command: ["envoy", "-c", "/etc/envoy/envoy.yaml", "--log-level", "debug"]
+
+  mock-openai:
+    build: ./mock-upstream
+    networks:
+      default:
+        aliases:
+          - api.openai.com
+    ports:
+      - "8081:8080"
+
+  agent:
+    build:
+      context: ../../
+      dockerfile: ./tests/e2e/Dockerfile.agent
+    environment:
+      - OTEL_COLLECTOR_ADDR=otel-collector:4317
+      - HTTP_PROXY=http://envoy:10000
+    depends_on:
+      - otel-collector
+      - envoy
+      - mock-openai

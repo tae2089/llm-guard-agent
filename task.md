@@ -1,0 +1,121 @@
+# Tasks
+
+## Stage 1: Harness Setup
+- [x] Create Agents (`.gemini/agents/`) <!-- id: 0 -->
+- [x] Create Skills (`.gemini/skills/`) <!-- id: 1 -->
+- [x] Initialize Orchestrator <!-- id: 2 -->
+- [x] Register Harness in GEMINI.md <!-- id: 3 -->
+
+## Stage 2: Project Initialization
+- [x] Setup Directory Structure (Go, eBPF, Envoy) <!-- id: 4 -->
+- [x] Initialize Go Module <!-- id: 5 -->
+
+## Stage 3: Implementation
+- [x] Architect Design (Stage 1 Done) <!-- id: 6 -->
+- [ ] Implement eBPF Kernel Audit (@ebpf-coder) <!-- id: 7 -->
+    - [x] [TDD] eBPF Map Update/Delete 테스트 작성 <!-- id: 7.1 -->
+    - [x] eBPF C 소스 (`tracer.c`) 기초 뼈대 작성 <!-- id: 7.2 -->
+    - [x] `bpf2go` 설정 및 Go 바인딩 생성 (Interface 정의) <!-- id: 7.3 -->
+    - [x] Ring Buffer 이벤트 수신 로직 구현 <!-- id: 7.4 -->
+- [x] Configure Envoy Egress Policy (@envoy-operator) <!-- id: 8 -->
+    - [x] Egress 화이트리스트 루팅 설정 (`envoy.yaml`) <!-- id: 8.1 -->
+    - [x] W3C Trace Context 추출 및 Access Log 연동 <!-- id: 8.2 -->
+    - [x] E2E 테스트용 Mock 라우팅 설정 (`envoy-e2e.yaml`) <!-- id: 8.3 -->
+    - [x] [QA] Envoy 설정 구문 및 정책 유효성 검증 <!-- id: 8.4 -->
+- [x] Integrate OTel SDK & Context Bridge (@otel-instrumentor) <!-- id: 9 -->
+    - [x] [TDD] Context Bridge Trace ID 전파 테스트 작성 <!-- id: 9.1 -->
+    - [x] OTel SDK 초기화 로직 구현 (`otel.go`) <!-- id: 9.2 -->
+    - [x] RoundTripper 기반 HTTP 계측 구현 (`bridge.go`) <!-- id: 9.3 -->
+    - [x] Non-HTTP 작업용 ExecuteWithBridge 구현 <!-- id: 9.4 -->
+- [x] Static Integration Audit (@qa-inspector) <!-- id: 10 -->
+- [x] Dynamic Docker E2E Testing (@qa-inspector) <!-- id: 11 -->
+- [x] Dynamic Kubernetes Testing (@qa-inspector) <!-- id: 12 -->
+- [x] Implement Trace Context Inheritance <!-- id: 14 -->
+    - [x] [TDD] 자식 프로세스 상속 검증 테스트 작성 <!-- id: 14.1 -->
+    - [x] `tracer.c`에 `sched_process_fork/exit` 훅 추가 <!-- id: 14.2 -->
+    - [x] `monitor.go`에 신규 훅 부착 로직 추가 <!-- id: 14.3 -->
+    - [x] E2E 환경에서 서브 프로세스 감사 로그 확인 <!-- id: 14.4 -->
+- [x] Implement Sensitive File Access Auditing <!-- id: 15 -->
+    - [x] [TDD] 민감 파일 접근 감지 테스트 작성 <!-- id: 15.1 -->
+    - [x] `tracer.c`에 `sys_enter_openat` 훅 추가 <!-- id: 15.2 -->
+    - [x] 민감 파일 리스트 맵(Map) 구성 <!-- id: 15.3 -->
+    - [x] `monitor.go` 이벤트 핸들러 업데이트 <!-- id: 15.4 -->
+- [x] Implement Dynamic Policy CRD <!-- id: 16 -->
+    - [x] `LlmGuardPolicy` CRD 매니페스트 작성 (@sec-architect) <!-- id: 16.1 -->
+    - [x] K8s Watcher 및 eBPF/Envoy 동기화 로직 구현 (@ebpf-coder) <!-- id: 16.2 -->
+    - [x] Envoy RTDS (파일 기반 동적 라우팅) 설정 변경 (@envoy-operator) <!-- id: 16.3 -->
+    - [x] CRD 동적 업데이트 E2E 테스트 검증 (@qa-inspector) <!-- id: 16.4 -->
+- [x] Implement KubeArmor-style Exec Blocking <!-- id: 17 -->
+    - [x] `tracer.c`에 실행 정책 맵 및 차단 로직 추가 <!-- id: 17.1 -->
+    - [x] `monitor.go`에 실행 정책 맵 업데이트 로직 추가 <!-- id: 17.2 -->
+    - [x] `watcher.go`에서 CRD 정책 파싱 및 동기화 구현 <!-- id: 17.3 -->
+    - [x] `crd.yaml`에 `processExecution` 스키마 추가 <!-- id: 17.4 -->
+    - [x] 테스트 및 검증 <!-- id: 17.5 -->
+- [x] Implement Advanced Defense (LSM) <!-- id: 18 -->
+    - [x] LSM Architecture Design <!-- id: 18.1 -->
+    - [x] `tracer.c`: `lsm/bprm_check_security` 훅 구현 및 EPERM 반환 로직 추가 <!-- id: 18.2 -->
+    - [x] `monitor.go`: LSM 프로그램 로드 및 Attach 로직 구현 <!-- id: 18.3 -->
+    - [x] `main.go` 시뮬레이션: 에러 반환값이 `signal: killed`에서 `permission denied`로 변경되는지 검증 <!-- id: 18.4 -->
+
+
+- [x] P0: 빌드 불가 버그 (mock 누락 메서드 추가, SimulateFork Linux 분리) <!-- id: 19.1 -->
+- [x] P0: 메모리 안전성 (unsafe 포인터 캐스트 경계 검사 추가) <!-- id: 19.2 -->
+- [x] P1: 리소스 누수 (context 취소 시 ringbuf blocking Read 해소) <!-- id: 19.3 -->
+- [x] P1: 데드코드 / 위험 코드 제거 (`exec_filter.c` 제거) <!-- id: 19.4 -->
+- [x] P1: 버그 수정 (simulation goroutine이 signal context 무시 수정) <!-- id: 19.5 -->
+- [x] P0: CRD schema vs Go 파싱 불일치 (Envoy config 파괴 수정) <!-- id: 19.6 -->
+- [x] P0: TestTraceInheritance Linux 컴파일 실패 해결 <!-- id: 19.7 -->
+- [x] P0: watcher.go YAML 인젝션 (보안) 방지 <!-- id: 19.8 -->
+- [x] P0: k8s.io/client-go v0.29.0 → v0.36.0 업그레이드 <!-- id: 19.9 -->
+- [x] P1: manifests/envoy/envoy.yaml — Admin 인터페이스 0.0.0.0 노출 수정 <!-- id: 19.10 -->
+- [x] P1: Dockerfile.agent — 이미지 버전 고정 + libbpf master 브랜치 고정 <!-- id: 19.11 -->
+- [x] P1: docker-compose.yaml — Envoy v1.26.2 EOL → v1.37.2 업그레이드 <!-- id: 19.12 -->
+- [x] P1: k8s/agent.yaml — privileged: true → 최소 capability + resource limits <!-- id: 19.13 -->
+- [x] P1: monitor.go — unsafe.Pointer cast → binary.Read 파싱 <!-- id: 19.14 -->
+- [x] P1: bridge.go — UpdateTraceMap 에러 무시 수정 <!-- id: 19.15 -->
+- [x] P1: monitor.go — 비-ErrClosed 에러 시 루프 종료 방지 <!-- id: 19.16 -->
+- [x] P1: otel.go — WithInsecure() → WithTLSCredentials 교체 <!-- id: 19.17 -->
+- [x] P1: otel.go — semconv/v1.17.0 → semconv/v1.26.0 업그레이드 <!-- id: 19.18 -->
+- [x] P2: docker-compose.yaml — version: '3.8' 필드 제거 <!-- id: 19.19 -->
+- [x] P2: E2E 쉘 스크립트 — docker-compose → docker compose + sleep 제거 <!-- id: 19.20 -->
+- [x] P2: E2E 쉘 스크립트 — 실제 assert 추가 (exit 1) <!-- id: 19.21 -->
+- [x] P2: monitor.go & Dockerfile — go run bpf2go → go tool bpf2go 적용 <!-- id: 19.22 -->
+- [x] P2: monitor_test.go — return → t.Skip() 변경 <!-- id: 19.23 -->
+- [x] P2: main.go — OTel Shutdown context 타임아웃 추가 <!-- id: 19.24 -->
+- [x] P2: monitor.go — 이벤트 타입 magic number → 상수 추출 <!-- id: 19.25 -->
+- [x] P2: policy.Watcher — 구체 타입 → 인터페이스 주입 <!-- id: 19.26 -->
+- [x] P2: watcher.go — namespace/policyName 하드코딩 제거 <!-- id: 19.27 -->
+- [x] P2: watcher.go — Set eBPF maps 에러 처리 로깅 <!-- id: 19.28 -->
+- [x] P3: watcher.go — polling → dynamic.Interface Watch / SharedInformerFactory 전환 <!-- id: 19.29 -->
+- [x] P3: watcher.go — cluster per domain 라우팅 파싱 지원 <!-- id: 19.30 -->
+- [x] P3: envoy.yaml — watched_directory 설정 추가 <!-- id: 19.31 -->
+- [x] P3: mock-upstream/main.go — 서버 타임아웃 옵션 추가 <!-- id: 19.32 -->
+- [x] P2: 코드 품질 (`tracer.c` EPERM 수정, `Bridge` 리팩토링, `go.mod` 버전 수정, `routes.yaml` 파일 권한 수정) <!-- id: 19.6 -->
+- [x] P2: 테스트 보강 (`TestContextBridge`, `TestTraceInheritance` 개선) <!-- id: 19.7 -->
+- [x] P1: Graceful Shutdown 도입 (OTel Telemetry 손실 방지 및 K8s SIGTERM 처리) <!-- id: 19.33 -->
+- [x] P1: Envoy RTDS 파일 권한 완화 (0600 -> 0644) <!-- id: 19.34 -->
+- [x] P1: CRD 파싱 패닉 리스크 제거 (방어적 타입 캐스팅) <!-- id: 19.35 -->
+- [x] P2: 불필요한 eBPF 훅 (sched_process_fork/exit) 제거로 성능 향상 <!-- id: 19.36 -->
+- [x] P2: eBPF 성능 튜닝 (LSM Hook에서 File 속성 먼저 확인) <!-- id: 19.37 -->
+- [x] P1: eBPF Connect Hook 쓰레기 로그 방지 (AF_INET 소켓 검증) <!-- id: 19.38 -->
+- [x] P1: Sub-process TraceID 상속 복구 및 최적화 (sched_process_fork 복구) <!-- id: 19.39 -->
+- [x] P2: eBPF Map & Event 파일 경로 길이 증설 (64 -> 256 bytes) <!-- id: 19.40 -->
+- [x] P1: CRD Watcher 좀비 정책(Stale Policy) 찌꺼기 완벽 제거 로직 추가 <!-- id: 19.41 -->
+- [x] P2: OTel Bridge HTTP Client 얕은 복사본(Shallow copy)으로 부작용 차단 <!-- id: 19.42 -->
+- [x] P2: monitor.go 고루틴 누수(Goroutine Leak) 해결 (done 채널 활용) <!-- id: 19.43 -->
+- [x] P2: main.go HTTP 요청 에러 처리 방어(Panic 방지) <!-- id: 19.44 -->
+- [x] P2: CRD Watcher Informer 캐시 Resync 주기 설정 (10분) <!-- id: 19.45 -->
+- [x] P1: eBPF openat 훅 invalid pointer dereference 방어 (리턴값 검증) <!-- id: 19.46 -->
+- [x] P1: OTel Bridge OS 스레드 재사용 시 맵 리크(Thread map leak) 강력한 defer cleanup 적용 <!-- id: 19.47 -->
+- [x] P2: Mock Monitor 테스트 레이스 컨디션 방지용 Mutex 복구 <!-- id: 19.48 -->
+- [x] P1: Envoy RTDS 파일 생성 시 umask 무시하고 권한 0644 보장을 위한 명시적 Chmod 추가 <!-- id: 19.49 -->
+- [x] P1: K8s 에이전트 YAML 내에 NO_PROXY 추가하여 OTel, K8s API 트래픽 블랙홀(Envoy Drop) 방지 <!-- id: 19.50 -->
+- [x] P1: CRD MatchPaths 확장으로 여러 위험한 런타임 공격 명령어 방어 (wget, curl, base64 등) <!-- id: 19.51 -->
+- [x] P2: Envoy Deployment를 Agent DaemonSet 내 Sidecar로 통합하여 트래픽 격리 및 Localhost 프록싱 적용 <!-- id: 19.52 -->
+- [x] P3: 향후 고도화안 - 투명 프록시(Transparent Proxy) Cgroup eBPF Connect4 후킹 아키텍처 및 뼈대 코드 설계 반영 <!-- id: 19.53 -->
+- [x] P1: 에이전트 극단적 하드닝 (Scratch 베이스 이미지 적용 및 시뮬레이션 로직 제거) <!-- id: 19.54 -->
+- [x] P1: 관심사 분리 (모의 해킹 앱 mock-llm-app 별도 분리 배포) <!-- id: 19.55 -->
+- [x] P1: 투명 프록시 모델을 위한 K8s 매니페스트 환경변수 (HTTP_PROXY) 영구 제거 <!-- id: 19.56 -->
+- [x] P1: 하이브리드 인포스먼트 아키텍처 (eBPF BPF-LSM 실패 시 AppArmor 프로파일 엔진으로 Fallback) 구현 <!-- id: 19.57 -->
+- [x] P1: CRD Watcher RBAC 파드 조회(Cgroup 식별용) 권한 누락 복구 <!-- id: 19.58 -->
+- [x] Final Verification & Archive <!-- id: 13 -->

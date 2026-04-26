@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: agent
+spec:
+  selector:
+    matchLabels:
+      app: agent
+  template:
+    metadata:
+      labels:
+        app: agent
+    spec:
+      serviceAccountName: agent-sa
+      hostPID: true # 커널 레벨의 PID 감사(execve)를 위해 필요
+      initContainers:
+      - name: init-apparmor
+        image: ubuntu:latest
+        command: ['sh', '-c', 'apt-get update && apt-get install -y apparmor && echo "profile llm-guard-agent-profile flags=(attach_disconnected,mediate_deleted) { file, network, capability, deny /bin/sh x, deny /usr/bin/curl x, deny /usr/bin/wget x, deny /usr/bin/base64 x, deny /bin/tar x, deny /usr/bin/sudo x, deny /bin/chmod x, }" > /etc/apparmor.d/llm-guard-agent-profile && apparmor_parser -r -W /etc/apparmor.d/llm-guard-agent-profile || true']
+        securityContext:
+          privileged: true
+        volumeMounts:
+        - name: sys
+          mountPath: /sys
+        - name: apparmor
+          mountPath: /etc/apparmor.d
+      containers:
+      - name: agent
+        image: agent:e2e
+        imagePullPolicy: Never
+        securityContext:
+          privileged: false
+          capabilities:
+            add:
+              - SYS_ADMIN
+              - BPF
+              - PERFMON
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: false
+          runAsUser: 0
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+        env:
+        - name: OTEL_COLLECTOR_ADDR
+          value: "otel-collector:4317"
+        volumeMounts:
+        - name: sys
+          mountPath: /sys
+          readOnly: true
+        - name: modules
+          mountPath: /lib/modules
+          readOnly: true
+        - name: apparmor
+          mountPath: /etc/apparmor.d
+        - name: shared-routes
+          mountPath: /etc/envoy/routes
+      volumes:
+      - name: sys
+        hostPath:
+          path: /sys
+      - name: modules
+        hostPath:
+          path: /lib/modules
+      - name: apparmor
+        hostPath:
+          path: /etc/apparmor.d
+          type: DirectoryOrCreate
+      - name: shared-routes
+        hostPath:
+          path: /var/lib/llm-guard/envoy
+          type: DirectoryOrCreate
